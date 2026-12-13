@@ -56,7 +56,7 @@ export default function Home() {
       ? await supabase.auth.signUp({email,password,options:{data:{epic_name:signupEpic.trim(),region:signupRegion,pr:Number(signupPR)}}})
       : await supabase.auth.signInWithPassword({email,password});
     if(result.error) setMessage(result.error.message);
-    else setMessage(authMode==="signup" ? "Check your email to confirm your account, then sign in." : "Signed in successfully.");
+    else setMessage(authMode==="signup" ? "Account created successfully! You can now use FIND TEAM FN." : "Signed in successfully.");
   }
 
   async function createListing(e:React.FormEvent) {
