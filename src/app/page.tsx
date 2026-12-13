@@ -8,7 +8,7 @@ type Listing = {
   id: string; epic_name: string; region: string; tournament: string; mode: string;
   players_needed: number; pr: number; platform: string; input_type: string;
   role: string; languages: string[]; notes: string | null; created_at: string;
-  expires_at: string | null; duration_hours: number | null; discord_username: string | null;
+  expires_at: string | null; duration_hours: number | null; discord_username: string | null; owner_id: string;
 };
 const regions = ["Europe","Middle East","NA East","NA Central","NA West","Brazil","Asia","Oceania"];
 const tournaments = ["FNCS","Cash Cup","Ranked Cup","Victory Cup","Scrims","Community Tournament","Other"];
@@ -80,6 +80,15 @@ export default function Home() {
     setMessage("Your listing is live.");
   }
 
+  async function deleteListing(item: Listing) {
+    if (!user || !supabase || item.owner_id !== user.id) return;
+    if (!window.confirm("Are you sure you want to delete this listing? This cannot be undone.")) return;
+    const { error } = await supabase.from("team_listings").delete().eq("id", item.id).eq("owner_id", user.id).select("id").single();
+    if (error) { setMessage(error.code === "PGRST116" ? "Listing not found or you do not have permission to delete it." : error.message); return; }
+    setListings(prev => prev.filter(listing => listing.id !== item.id));
+    setMessage("Your listing has been deleted.");
+  }
+
   async function signOut(){await supabase?.auth.signOut();setUser(null);}
   const selectClass = "field";
   return <main>
@@ -128,7 +137,7 @@ export default function Home() {
         {item.discord_username && <div className="listing-time">DISCORD: <b>{item.discord_username}</b></div>}
         <div className="listing-time">Posted: {new Date(item.created_at).toLocaleString()}{item.expires_at && <> · Expires: {new Date(item.expires_at).toLocaleString()}</>}</div>
         {item.notes && <p className="listing-note">{item.notes}</p>}
-        <button className="btn connect" onClick={()=>{navigator.clipboard?.writeText(item.epic_name);setMessage("Epic username copied: "+item.epic_name)}}>Copy Epic username <ArrowUpRight size={15}/></button>
+        <button className="btn connect" onClick={()=>{navigator.clipboard?.writeText(item.epic_name);setMessage("Epic username copied: "+item.epic_name)}}>Copy Epic username <ArrowUpRight size={15}/></button>\n        {user && item.owner_id === user.id && <button className="btn delete-listing" onClick={()=>deleteListing(item)}><X size={14}/> Delete my listing</button>}
       </article>)}</div>
       {filtered.length===0 && <div className="empty"><Users size={30}/><h3>No matching listings yet</h3><p>Try widening your filters or be the first to post a listing.</p><button className="btn primary" onClick={()=>setModal(true)}>Post a listing</button></div>}
     
@@ -137,7 +146,7 @@ export default function Home() {
     <section id="how" className="how wrap"><div className="eyebrow">SIMPLE. DIRECT. COMPETITIVE.</div><h2>FROM SOLO QUEUE<br/>TO <em>SQUAD READY.</em></h2><div className="steps"><div><span>01</span><ShieldCheck/><h3>Create your profile</h3><p>Register, add your Epic username and competitive details. Your Epic name helps teammates add you in-game.</p></div><div><span>02</span><Search/><h3>Find your match</h3><p>Filter by region, tournament, PR range, platform, input and the number of players needed.</p></div><div><span>03</span><Zap/><h3>Connect & compete</h3><p>Copy an Epic username, connect with the player and build your team for the next tournament.</p></div></div></section>
 
     <section id="community" className="bottom-cta wrap"><div><div className="eyebrow">YOUR TEAM STARTS HERE</div><h2>STOP SEARCHING.<br/><em>START COMPETING.</em></h2><p>Make your next teammate one click away.</p></div><button className="btn primary" onClick={()=>{setAuthMode("signup");setModal(true)}}>Join FIND TEAM FN <ArrowUpRight/></button></section>
-    <footer className="footer wrap"><a className="brand" href="#"><span className="brand-mark"><Crosshair size={18}/></span><span>FIND TEAM <b>FN</b></span></a><div className="footer-social"><span>FOLLOW US</span><a href="https://www.youtube.com/@smax3141" target="_blank" rel="noopener noreferrer">YouTube <ArrowUpRight size={13}/></a><a href="https://x.com/FnSmax23182" target="_blank" rel="noopener noreferrer">X <ArrowUpRight size={13}/></a></div><span>Independent community platform. Not affiliated with Epic Games.</span><span>© 2026 FIND TEAM FN</span></footer>
+    <footer className="footer wrap"><a className="brand" href="#"><span className="brand-mark"><Crosshair size={18}/></span><span>FIND TEAM <b>FN</b></span></a><div className="footer-social"><strong>FOLLOW OUR COMMUNITY</strong><a className="social-link youtube-link" href="https://www.youtube.com/@smax3141" target="_blank" rel="noopener noreferrer"><span className="social-icon">▶</span><span><b>YOUTUBE</b><small>@smax3141</small></span><ArrowUpRight size={16}/></a><a className="social-link x-link" href="https://x.com/FnSmax23182" target="_blank" rel="noopener noreferrer"><span className="social-icon">𝕏</span><span><b>FOLLOW ON X</b><small>@FnSmax23182</small></span><ArrowUpRight size={16}/></a></div><span>Independent community platform. Not affiliated with Epic Games.</span><span>© 2026 FIND TEAM FN</span></footer>
 
     {message && <div className="toast" role="status">{message}<button onClick={()=>setMessage("")}><X size={15}/></button></div>}
     {modal && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(false)}}><div className="modal">
