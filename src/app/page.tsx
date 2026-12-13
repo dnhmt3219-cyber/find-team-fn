@@ -86,7 +86,7 @@ export default function Home() {
         <h1>YOUR NEXT<br/><em>TEAMMATE</em><br/>IS OUT THERE.</h1>
         <p className="hero-sub">Find competitive Fortnite players who match your region, tournament, playstyle and PR. Build your squad. Compete together.</p>
         <div className="hero-ctas"><a className="btn primary" href="#find">Find your team <ArrowUpRight size={17}/></a><button className="btn outline" onClick={()=>{setAuthMode("signup");setModal(true)}}>Create player profile</button></div>
-        <div className="hero-proof"><div className="avatars"><span>N</span><span>M</span><span>L</span><span>+</span></div><span>Built for players. Ready for competition.</span></div>
+        <div className="hero-proof"><span>Built for players. Ready for competition.</span></div>
       </div>
       <div className="hero-art">
         <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
@@ -119,7 +119,7 @@ export default function Home() {
         <button className="btn connect" onClick={()=>{navigator.clipboard?.writeText(item.epic_name);setMessage("Epic username copied: "+item.epic_name)}}>Copy Epic username <ArrowUpRight size={15}/></button>
       </article>)}</div>
       {filtered.length===0 && <div className="empty"><Users size={30}/><h3>No matching listings yet</h3><p>Try widening your filters or be the first to post a listing.</p><button className="btn primary" onClick={()=>setModal(true)}>Post a listing</button></div>}
-      <p className="demo-note">Preview includes sample listings. Live listings and accounts require the Supabase setup in the project README.</p>
+    
     </section>
 
     <section id="how" className="how wrap"><div className="eyebrow">SIMPLE. DIRECT. COMPETITIVE.</div><h2>FROM SOLO QUEUE<br/>TO <em>SQUAD READY.</em></h2><div className="steps"><div><span>01</span><ShieldCheck/><h3>Create your profile</h3><p>Register, add your Epic username and competitive details. Your Epic name helps teammates add you in-game.</p></div><div><span>02</span><Search/><h3>Find your match</h3><p>Filter by region, tournament, PR range, platform, input and the number of players needed.</p></div><div><span>03</span><Zap/><h3>Connect & compete</h3><p>Copy an Epic username, connect with the player and build your team for the next tournament.</p></div></div></section>
