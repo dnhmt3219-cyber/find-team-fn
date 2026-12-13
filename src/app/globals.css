@@ -9,3 +9,16 @@
 
 .footer-social{display:flex;align-items:center;gap:14px}.footer-social>span{font-size:9px;letter-spacing:1px;color:var(--lime)}.footer-social a{display:inline-flex;align-items:center;gap:4px;color:#dce4eb;font-size:10px}.footer-social a:hover{color:var(--lime)}
 @media(max-width:560px){.footer-social{flex-wrap:wrap}}
+
+.delete-listing{width:100%;margin-top:8px;padding:10px;border:1px solid #713d42;color:#ff9b9b;background:#281719}
+.delete-listing:hover{background:#3a1d21;border-color:#d45b65}
+.footer-social{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.footer-social>strong{width:100%;font-size:10px;letter-spacing:1.6px;color:var(--lime);margin-bottom:3px}
+.footer-social .social-link{display:flex;align-items:center;gap:10px;padding:10px 13px;border:1px solid #344451;border-radius:6px;background:linear-gradient(135deg,#17222c,#101720);color:#f3f6f8;min-width:170px;transition:.2s}
+.footer-social .social-link:hover{border-color:var(--lime);transform:translateY(-2px);background:#1c2a31}
+.social-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:5px;background:#26351d;color:var(--lime);font-size:17px;font-weight:900}
+.footer-social .social-link span:nth-child(2){display:flex;flex-direction:column;gap:3px}
+.footer-social .social-link b{font-size:10px;letter-spacing:.7px}
+.footer-social .social-link small{font-size:9px;color:#93a2af}
+.footer-social .social-link>svg{margin-left:auto;color:var(--lime)}
+@media(max-width:560px){.footer-social{align-items:stretch;width:100%}.footer-social .social-link{flex:1;min-width:145px}}
