@@ -8,7 +8,7 @@ type Listing = {
   id: string; epic_name: string; region: string; tournament: string; mode: string;
   players_needed: number; pr: number; platform: string; input_type: string;
   role: string; languages: string[]; notes: string | null; created_at: string;
-  expires_at: string | null; duration_hours: number | null;
+  expires_at: string | null; duration_hours: number | null; discord_username: string | null;
 };
 const regions = ["Europe","Middle East","NA East","NA Central","NA West","Brazil","Asia","Oceania"];
 const tournaments = ["FNCS","Cash Cup","Ranked Cup","Victory Cup","Scrims","Community Tournament","Other"];
@@ -27,6 +27,7 @@ export default function Home() {
   const [email,setEmail] = useState("");
   const [password,setPassword] = useState("");
   const [signupEpic,setSignupEpic] = useState("");
+  const [signupDiscord,setSignupDiscord] = useState("");
   const [signupPR,setSignupPR] = useState("0");
   const [signupRegion,setSignupRegion] = useState("Europe");
   const [message,setMessage] = useState("");
@@ -61,7 +62,7 @@ export default function Home() {
     e.preventDefault(); setMessage("");
     if (!supabase) {setMessage("Connect Supabase first. See README.md for setup.");return;}
     const result = authMode==="signup"
-      ? await supabase.auth.signUp({email,password,options:{data:{epic_name:signupEpic.trim(),region:signupRegion,pr:Number(signupPR)}}})
+      ? await supabase.auth.signUp({email,password,options:{data:{epic_name:signupEpic.trim(),discord_username:signupDiscord.trim(),region:signupRegion,pr:Number(signupPR)}}})
       : await supabase.auth.signInWithPassword({email,password});
     if(result.error) setMessage(result.error.message);
     else setMessage(authMode==="signup" ? "Account created successfully! You can now use FIND TEAM FN." : "Signed in successfully.");
@@ -124,6 +125,7 @@ export default function Home() {
         <div className="tags"><span>{item.region}</span><span>{item.tournament}</span><span>{item.mode}</span></div>
         <div className="listing-meta"><div><small>LOOKING FOR</small><b>{item.players_needed} {item.players_needed===1?"PLAYER":"PLAYERS"}</b></div><div><small>PLAYSTYLE</small><b>{item.role}</b></div></div>
         <div className="listing-meta second"><div><small>PLATFORM</small><b>{item.platform}</b></div><div><small>INPUT</small><b>{item.input_type}</b></div></div>
+        {item.discord_username && <div className="listing-time">DISCORD: <b>{item.discord_username}</b></div>}
         <div className="listing-time">Posted: {new Date(item.created_at).toLocaleString()}{item.expires_at && <> · Expires: {new Date(item.expires_at).toLocaleString()}</>}</div>
         {item.notes && <p className="listing-note">{item.notes}</p>}
         <button className="btn connect" onClick={()=>{navigator.clipboard?.writeText(item.epic_name);setMessage("Epic username copied: "+item.epic_name)}}>Copy Epic username <ArrowUpRight size={15}/></button>
@@ -141,7 +143,7 @@ export default function Home() {
     {modal && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(false)}}><div className="modal">
       <button className="modal-close" onClick={()=>setModal(false)}><X/></button>
       {!user ? <><div className="eyebrow">PLAYER ACCESS</div><h2>{authMode==="signup"?"CREATE YOUR ACCOUNT":"WELCOME BACK"}</h2><p className="modal-desc">Sign in or create an account to publish your player listing.</p>
-        <form onSubmit={authenticate} className="form-stack">{authMode==="signup" && <><label>Epic Games username *<input required maxLength={32} value={signupEpic} onChange={e=>setSignupEpic(e.target.value)} placeholder="Your exact in-game Epic name"/></label><label>Power Ranking (PR) *<input type="number" min="0" max="100000" required value={signupPR} onChange={e=>setSignupPR(e.target.value)} placeholder="Enter your PR"/></label><label>Primary region<select value={signupRegion} onChange={e=>setSignupRegion(e.target.value)}>{regions.map(x=><option key={x}>{x}</option>)}</select></label></>}<label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input type="password" minLength={8} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label><button className="btn primary full">{authMode==="signup"?"Create account":"Log in"}</button></form>
+        <form onSubmit={authenticate} className="form-stack">{authMode==="signup" && <><label>Epic Games username *<input required maxLength={32} value={signupEpic} onChange={e=>setSignupEpic(e.target.value)} placeholder="Your exact in-game Epic name"/></label><label>Discord username *<input required maxLength={40} value={signupDiscord} onChange={e=>setSignupDiscord(e.target.value)} placeholder="Your Discord username"/></label><label>Power Ranking (PR) *<input type="number" min="0" max="100000" required value={signupPR} onChange={e=>setSignupPR(e.target.value)} placeholder="Enter your PR"/></label><label>Primary region<select value={signupRegion} onChange={e=>setSignupRegion(e.target.value)}>{regions.map(x=><option key={x}>{x}</option>)}</select></label></>}<label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input type="password" minLength={8} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label><button className="btn primary full">{authMode==="signup"?"Create account":"Log in"}</button></form>
         <button className="switch-mode" onClick={()=>setAuthMode(authMode==="signup"?"signin":"signup")}>{authMode==="signup"?"Already registered? Log in":"New here? Create an account"}</button>
         {!isSupabaseConfigured && <p className="setup-warning">Demo preview: connect Supabase to activate real registration and publishing.</p>}
       </> : <><div className="eyebrow">CREATE A LISTING</div><h2>FIND YOUR <em>TEAM.</em></h2><p className="modal-desc">Your Epic username and self-reported PR are required to create your player account.</p>
