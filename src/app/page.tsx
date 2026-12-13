@@ -11,14 +11,10 @@ type Listing = {
 };
 const regions = ["Europe","Middle East","NA East","NA Central","NA West","Brazil","Asia","Oceania"];
 const tournaments = ["FNCS","Cash Cup","Ranked Cup","Victory Cup","Scrims","Community Tournament","Other"];
-const demo: Listing[] = [
-  {id:"1",epic_name:"NovaAim",region:"Europe",tournament:"FNCS",mode:"Duos",players_needed:1,pr:1850,platform:"PC",input_type:"Keyboard & Mouse",role:"IGL",languages:["English"],notes:"Looking for a consistent duo. Available evenings.",created_at:""},
-  {id:"2",epic_name:"M7xBuilds",region:"Middle East",tournament:"Cash Cup",mode:"Duos",players_needed:1,pr:920,platform:"PC",input_type:"Keyboard & Mouse",role:"Fragger",languages:["Arabic","English"],notes:"Serious player, good comms.",created_at:""},
-  {id:"3",epic_name:"LynxFN",region:"Europe",tournament:"FNCS",mode:"Trios",players_needed:2,pr:2400,platform:"PC",input_type:"Controller",role:"Support",languages:["English"],notes:"Trio looking for two players.",created_at:""},
-];
+
 
 export default function Home() {
-  const [listings,setListings] = useState<Listing[]>(demo);
+  const [listings,setListings] = useState<Listing[]>([]);
   const [region,setRegion] = useState("All regions");
   const [tournament,setTournament] = useState("All tournaments");
   const [maxNeed,setMaxNeed] = useState("Any");
