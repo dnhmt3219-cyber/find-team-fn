@@ -8,6 +8,7 @@ type Listing = {
   id: string; epic_name: string; region: string; tournament: string; mode: string;
   players_needed: number; pr: number; platform: string; input_type: string;
   role: string; languages: string[]; notes: string | null; created_at: string;
+  expires_at: string | null; duration_hours: number | null;
 };
 const regions = ["Europe","Middle East","NA East","NA Central","NA West","Brazil","Asia","Oceania"];
 const tournaments = ["FNCS","Cash Cup","Ranked Cup","Victory Cup","Scrims","Community Tournament","Other"];
@@ -15,6 +16,7 @@ const tournaments = ["FNCS","Cash Cup","Ranked Cup","Victory Cup","Scrims","Comm
 
 export default function Home() {
   const [listings,setListings] = useState<Listing[]>([]);
+  const [now,setNow] = useState(Date.now());
   const [region,setRegion] = useState("All regions");
   const [tournament,setTournament] = useState("All tournaments");
   const [maxNeed,setMaxNeed] = useState("Any");
@@ -29,7 +31,12 @@ export default function Home() {
   const [signupRegion,setSignupRegion] = useState("Europe");
   const [message,setMessage] = useState("");
   const [user,setUser] = useState<any>(null);
-  const [form,setForm] = useState({epic_name:"",region:"Europe",tournament:"FNCS",mode:"Duos",players_needed:"1",pr:"0",platform:"PC",input_type:"Keyboard & Mouse",role:"Any",languages:"English",notes:""});
+  const [form,setForm] = useState({epic_name:"",region:"Europe",tournament:"FNCS",mode:"Duos",players_needed:"1",pr:"0",platform:"PC",input_type:"Keyboard & Mouse",role:"Any",languages:"English",notes:"",duration_hours:"24"});
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -46,8 +53,9 @@ export default function Home() {
     (tournament==="All tournaments" || x.tournament===tournament) &&
     (maxNeed==="Any" || x.players_needed<=Number(maxNeed)) &&
     x.pr>=Number(minPR||0) &&
-    (x.epic_name.toLowerCase().includes(query.toLowerCase()) || x.role.toLowerCase().includes(query.toLowerCase()))
-  ),[listings,region,tournament,maxNeed,minPR,query]);
+    (x.epic_name.toLowerCase().includes(query.toLowerCase()) || x.role.toLowerCase().includes(query.toLowerCase())) &&
+    (!x.expires_at || new Date(x.expires_at).getTime() > now)
+  ),[listings,region,tournament,maxNeed,minPR,query,now]);
 
   async function authenticate(e:React.FormEvent) {
     e.preventDefault(); setMessage("");
@@ -63,7 +71,8 @@ export default function Home() {
     e.preventDefault(); setMessage("");
     if (!user || !supabase) {setMessage("Please sign in before publishing a listing.");return;}
     if (!form.epic_name.trim()) {setMessage("Epic username is required.");return;}
-    const payload = {...form,players_needed:Number(form.players_needed),pr:Number(form.pr),languages:form.languages.split(",").map(s=>s.trim()).filter(Boolean),owner_id:user.id,status:"open"};
+    const durationHours = Number(form.duration_hours);
+    const payload = {...form,players_needed:Number(form.players_needed),pr:Number(form.pr),duration_hours:durationHours,expires_at:new Date(Date.now()+durationHours*60*60*1000).toISOString(),languages:form.languages.split(",").map(s=>s.trim()).filter(Boolean),owner_id:user.id,status:"open"};
     const {data,error} = await supabase.from("team_listings").insert(payload).select().single();
     if(error){setMessage(error.message);return;}
     setListings(prev=>[data as Listing,...prev]); setModal(false);
@@ -115,6 +124,7 @@ export default function Home() {
         <div className="tags"><span>{item.region}</span><span>{item.tournament}</span><span>{item.mode}</span></div>
         <div className="listing-meta"><div><small>LOOKING FOR</small><b>{item.players_needed} {item.players_needed===1?"PLAYER":"PLAYERS"}</b></div><div><small>PLAYSTYLE</small><b>{item.role}</b></div></div>
         <div className="listing-meta second"><div><small>PLATFORM</small><b>{item.platform}</b></div><div><small>INPUT</small><b>{item.input_type}</b></div></div>
+        <div className="listing-time">Posted: {new Date(item.created_at).toLocaleString()}{item.expires_at && <> · Expires: {new Date(item.expires_at).toLocaleString()}</>}</div>
         {item.notes && <p className="listing-note">{item.notes}</p>}
         <button className="btn connect" onClick={()=>{navigator.clipboard?.writeText(item.epic_name);setMessage("Epic username copied: "+item.epic_name)}}>Copy Epic username <ArrowUpRight size={15}/></button>
       </article>)}</div>
@@ -139,6 +149,7 @@ export default function Home() {
           <label>Epic Games username *<input required maxLength={32} value={form.epic_name} onChange={e=>setForm({...form,epic_name:e.target.value})} placeholder="Your exact Epic display name"/></label>
           <div className="two-fields"><label>Region<select value={form.region} onChange={e=>setForm({...form,region:e.target.value})}>{regions.map(x=><option key={x}>{x}</option>)}</select></label><label>Tournament<select value={form.tournament} onChange={e=>setForm({...form,tournament:e.target.value})}>{tournaments.map(x=><option key={x}>{x}</option>)}</select></label></div>
           <div className="two-fields"><label>Format<select value={form.mode} onChange={e=>setForm({...form,mode:e.target.value})}><option>Duos</option><option>Trios</option><option>Squads</option><option>Flexible</option></select></label><label>Players needed<select value={form.players_needed} onChange={e=>setForm({...form,players_needed:e.target.value})}><option value="1">1 player</option><option value="2">2 players</option><option value="3">3 players</option></select></label></div>
+          <label>Ad duration<select value={form.duration_hours} onChange={e=>setForm({...form,duration_hours:e.target.value})}><option value="1">1 hour</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="48">48 hours</option><option value="72">72 hours (3 days)</option></select></label>
           <div className="two-fields"><label>PR (Power Ranking)<input type="number" min="0" max="100000" value={form.pr} onChange={e=>setForm({...form,pr:e.target.value})}/></label><label>Role<select value={form.role} onChange={e=>setForm({...form,role:e.target.value})}><option>Any</option><option>IGL</option><option>Fragger</option><option>Support</option><option>Flex</option></select></label></div>
           <div className="two-fields"><label>Platform<select value={form.platform} onChange={e=>setForm({...form,platform:e.target.value})}><option>PC</option><option>PlayStation</option><option>Xbox</option><option>Switch</option></select></label><label>Input<select value={form.input_type} onChange={e=>setForm({...form,input_type:e.target.value})}><option>Keyboard & Mouse</option><option>Controller</option></select></label></div>
           <label>Languages<input value={form.languages} onChange={e=>setForm({...form,languages:e.target.value})} placeholder="English, Arabic"/></label>
