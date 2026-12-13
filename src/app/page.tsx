@@ -73,7 +73,7 @@ export default function Home() {
     if (!user || !supabase) {setMessage("Please sign in before publishing a listing.");return;}
     if (!form.epic_name.trim()) {setMessage("Epic username is required.");return;}
     const durationHours = Number(form.duration_hours);
-    const payload = {...form,players_needed:Number(form.players_needed),pr:Number(form.pr),duration_hours:durationHours,expires_at:new Date(Date.now()+durationHours*60*60*1000).toISOString(),languages:form.languages.split(",").map(s=>s.trim()).filter(Boolean),owner_id:user.id,status:"open"};
+    const payload = {...form,players_needed:Number(form.players_needed),pr:Number(form.pr),duration_hours:durationHours,expires_at:new Date(Date.now()+durationHours*60*60*1000).toISOString(),discord_username:user.user_metadata?.discord_username ?? null,languages:form.languages.split(",").map(s=>s.trim()).filter(Boolean),owner_id:user.id,status:"open"};
     const {data,error} = await supabase.from("team_listings").insert(payload).select().single();
     if(error){setMessage(error.message);return;}
     setListings(prev=>[data as Listing,...prev]); setModal(false);
