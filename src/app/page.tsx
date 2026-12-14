@@ -17,6 +17,7 @@ const tournaments = ["FNCS","Cash Cup","Ranked Cup","Victory Cup","Scrims","Comm
 export default function Home() {
   const [listings,setListings] = useState<Listing[]>([]);
   const [loadingListings,setLoadingListings] = useState(true);
+  const [onlinePlayers,setOnlinePlayers] = useState(0);
   const [now,setNow] = useState(Date.now());
   const [region,setRegion] = useState("All regions");
   const [tournament,setTournament] = useState("All tournaments");
@@ -92,6 +93,37 @@ export default function Home() {
     };
   },[]);
 
+  // Count authenticated players with a recent heartbeat. The count is public; identities are not.
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    const refreshOnlineCount = async () => {
+      const { data, error } = await supabase.rpc("online_players_count");
+      if (active && !error) setOnlinePlayers(Number(data ?? 0));
+    };
+    refreshOnlineCount();
+    const countTimer = window.setInterval(refreshOnlineCount, 15000);
+    return () => {
+      active = false;
+      window.clearInterval(countTimer);
+    };
+  }, []);
+
+  // A signed-in player is online while their heartbeat is newer than 90 seconds.
+  useEffect(() => {
+    if (!user || !supabase) return;
+    const sendHeartbeat = async () => {
+      const { error } = await supabase.from("online_presence").upsert({
+        user_id: user.id,
+        last_seen: new Date().toISOString()
+      });
+      if (error) console.error("Could not update online presence:", error.message);
+    };
+    sendHeartbeat();
+    const heartbeatTimer = window.setInterval(sendHeartbeat, 30000);
+    return () => window.clearInterval(heartbeatTimer);
+  }, [user]);
+
   const filtered = useMemo(()=>listings.filter(x =>
     (region==="All regions" || x.region===region) &&
     (tournament==="All tournaments" || x.tournament===tournament) &&
@@ -159,7 +191,7 @@ export default function Home() {
       </div>
     </section>
 
-    <section className="stats wrap"><div><b>01</b><span>One place to find teammates</span></div><div><b>08</b><span>Competitive regions</span></div><div><b>∞</b><span>Squad combinations</span></div><div><b>100%</b><span>Player-first matching</span></div></section>
+    <section className="stats wrap"><div><b><span className="online-indicator"/> {onlinePlayers}</b><span>PLAYERS ONLINE</span></div><div><b>01</b><span>One place to find teammates</span></div><div><b>08</b><span>Competitive regions</span></div><div><b>∞</b><span>Squad combinations</span></div><div><b>100%</b><span>Player-first matching</span></div></section>
 
     <section id="find" className="find-section wrap">
       <div className="section-head"><div><div className="eyebrow">THE LFG BOARD</div><h2>FIND YOUR <em>FIT.</em></h2><p>Browse players and squads looking for their next teammate.</p></div><button className="btn primary" onClick={()=>{setModal(true);setAuthMode("signup")}}>+ Post a listing</button></div>
