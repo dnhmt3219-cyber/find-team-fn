@@ -48,10 +48,11 @@ export default function Home() {
       return;
     }
 
+    const client = supabase;
     let active = true;
     const loadListings = async () => {
       setLoadingListings(true);
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from("team_listings")
         .select("*")
         .eq("status", "open")
@@ -67,15 +68,15 @@ export default function Home() {
       setLoadingListings(false);
     };
 
-    supabase.auth.getUser().then(({data,error}) => {
+    client.auth.getUser().then(({data,error}) => {
       if (active && !error) setUser(data.user);
     });
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session)=>setUser(session?.user ?? null));
+    const {data:{subscription}} = client.auth.onAuthStateChange((_event,session)=>setUser(session?.user ?? null));
 
     loadListings();
 
     // Refresh every open board when another player inserts, updates or deletes a listing.
-    const channel = supabase
+    const channel = client
       .channel("public-team-listings")
       .on("postgres_changes", { event: "*", schema: "public", table: "team_listings" }, () => {
         loadListings();
@@ -89,16 +90,17 @@ export default function Home() {
     return () => {
       active = false;
       subscription.unsubscribe();
-      supabase.removeChannel(channel);
+      client.removeChannel(channel);
     };
   },[]);
 
   // Count authenticated players with a recent heartbeat. The count is public; identities are not.
   useEffect(() => {
     if (!supabase) return;
+    const client = supabase;
     let active = true;
     const refreshOnlineCount = async () => {
-      const { data, error } = await supabase.rpc("online_players_count");
+      const { data, error } = await client.rpc("online_players_count");
       if (active && !error) setOnlinePlayers(Number(data ?? 0));
     };
     refreshOnlineCount();
@@ -112,8 +114,9 @@ export default function Home() {
   // A signed-in player is online while their heartbeat is newer than 90 seconds.
   useEffect(() => {
     if (!user || !supabase) return;
+    const client = supabase;
     const sendHeartbeat = async () => {
-      const { error } = await supabase.from("online_presence").upsert({
+      const { error } = await client.from("online_presence").upsert({
         user_id: user.id,
         last_seen: new Date().toISOString()
       });
