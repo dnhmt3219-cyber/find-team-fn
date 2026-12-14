@@ -16,6 +16,7 @@ const tournaments = ["FNCS","Cash Cup","Ranked Cup","Victory Cup","Scrims","Comm
 
 export default function Home() {
   const [listings,setListings] = useState<Listing[]>([]);
+  const [loadingListings,setLoadingListings] = useState(true);
   const [now,setNow] = useState(Date.now());
   const [region,setRegion] = useState("All regions");
   const [tournament,setTournament] = useState("All tournaments");
@@ -40,13 +41,55 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getUser().then(({data})=>setUser(data.user));
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session)=>setUser(session?.user ?? null));
-    supabase.from("team_listings").select("*").eq("status","open").order("created_at",{ascending:false}).then(({data,error})=>{
-      if (!error && data) setListings(data as Listing[]);
+    if (!supabase) {
+      setLoadingListings(false);
+      setMessage("Supabase is not configured. Check the Vercel environment variables.");
+      return;
+    }
+
+    let active = true;
+    const loadListings = async () => {
+      setLoadingListings(true);
+      const { data, error } = await supabase
+        .from("team_listings")
+        .select("*")
+        .eq("status", "open")
+        .order("created_at", { ascending: false });
+
+      if (!active) return;
+      if (error) {
+        setListings([]);
+        setMessage("Could not load listings: " + error.message);
+      } else {
+        setListings((data ?? []) as Listing[]);
+      }
+      setLoadingListings(false);
+    };
+
+    supabase.auth.getUser().then(({data,error}) => {
+      if (active && !error) setUser(data.user);
     });
-    return ()=>subscription.unsubscribe();
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session)=>setUser(session?.user ?? null));
+
+    loadListings();
+
+    // Refresh every open board when another player inserts, updates or deletes a listing.
+    const channel = supabase
+      .channel("public-team-listings")
+      .on("postgres_changes", { event: "*", schema: "public", table: "team_listings" }, () => {
+        loadListings();
+      })
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" && active) {
+          setMessage("Live updates are unavailable. Refresh the page to see new listings.");
+        }
+      });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+      supabase.removeChannel(channel);
+    };
   },[]);
 
   const filtered = useMemo(()=>listings.filter(x =>
@@ -128,7 +171,7 @@ export default function Home() {
         <select className={selectClass} value={minPR} onChange={e=>setMinPR(e.target.value)}><option value="0">Any PR</option><option value="100">100+ PR</option><option value="500">500+ PR</option><option value="1000">1,000+ PR</option><option value="2500">2,500+ PR</option><option value="5000">5,000+ PR</option></select>
       </div>
       <div className="results-line"><span><b>{filtered.length}</b> OPEN LISTINGS</span><span className="sort-label">SORTED BY NEWEST</span></div>
-      <div className="listing-grid">{filtered.map(item=><article className="listing" key={item.id}>
+      {loadingListings ? <div className="empty"><p>Loading live listings...</p></div> : <div className="listing-grid">{filtered.map(item=><article className="listing" key={item.id}>
         <div className="listing-top"><span className="game-icon"><Gamepad2 size={19}/></span><span className="open-label"><i/> OPEN</span></div>
         <div className="listing-title"><h3>{item.epic_name}</h3><span className="pr-badge">{item.pr.toLocaleString()} PR</span></div>
         <div className="tags"><span>{item.region}</span><span>{item.tournament}</span><span>{item.mode}</span></div>
@@ -138,8 +181,8 @@ export default function Home() {
         <div className="listing-time">Posted: {new Date(item.created_at).toLocaleString()}{item.expires_at && <> · Expires: {new Date(item.expires_at).toLocaleString()}</>}</div>
         {item.notes && <p className="listing-note">{item.notes}</p>}
         <button className="btn connect" onClick={()=>{navigator.clipboard?.writeText(item.epic_name);setMessage("Epic username copied: "+item.epic_name)}}>Copy Epic username <ArrowUpRight size={15}/></button>\n        {user && item.owner_id === user.id && <button className="btn delete-listing" onClick={()=>deleteListing(item)}><X size={14}/> Delete my listing</button>}
-      </article>)}</div>
-      {filtered.length===0 && <div className="empty"><Users size={30}/><h3>No matching listings yet</h3><p>Try widening your filters or be the first to post a listing.</p><button className="btn primary" onClick={()=>setModal(true)}>Post a listing</button></div>}
+      </article>)}</div>}
+      {!loadingListings && filtered.length===0 && <div className="empty"><Users size={30}/><h3>No matching listings yet</h3><p>Try widening your filters or be the first to post a listing.</p><button className="btn primary" onClick={()=>setModal(true)}>Post a listing</button></div>}
     
     </section>
 
