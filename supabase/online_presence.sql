@@ -17,7 +17,12 @@ on public.online_presence for update to authenticated
 using (auth.uid() = user_id)
 with check (auth.uid() = user_id);
 
-grant insert, update on public.online_presence to authenticated;
+drop policy if exists "Players can read their own presence" on public.online_presence;
+create policy "Players can read their own presence"
+on public.online_presence for select to authenticated
+using (auth.uid() = user_id);
+
+grant select, insert, update on public.online_presence to authenticated;
 
 create or replace function public.online_players_count()
 returns integer
