@@ -174,6 +174,8 @@ export default function Home() {
       <button className="mobile-menu" aria-label="Menu"><Menu/></button>
     </nav>
 
+    <div className="online-banner wrap"><span className="online-red-dot"/><strong>LIVE NOW</strong><span>{onlinePlayers} PLAYERS ONLINE</span></div>
+
     <section className="hero wrap">
       <div className="hero-copy">
         <div className="eyebrow"><span className="live-dot"/> THE FORTNITE LFG PLATFORM</div>
@@ -191,7 +193,7 @@ export default function Home() {
       </div>
     </section>
 
-    <section className="stats wrap"><div><b><span className="online-indicator"/> {onlinePlayers}</b><span>PLAYERS ONLINE</span></div><div><b>01</b><span>One place to find teammates</span></div><div><b>08</b><span>Competitive regions</span></div><div><b>∞</b><span>Squad combinations</span></div><div><b>100%</b><span>Player-first matching</span></div></section>
+    <section className="stats wrap"><div><b>01</b><span>One place to find teammates</span></div><div><b>08</b><span>Competitive regions</span></div><div><b>∞</b><span>Squad combinations</span></div><div><b>100%</b><span>Player-first matching</span></div></section>
 
     <section id="find" className="find-section wrap">
       <div className="section-head"><div><div className="eyebrow">THE LFG BOARD</div><h2>FIND YOUR <em>FIT.</em></h2><p>Browse players and squads looking for their next teammate.</p></div><button className="btn primary" onClick={()=>{setModal(true);setAuthMode("signup")}}>+ Post a listing</button></div>
